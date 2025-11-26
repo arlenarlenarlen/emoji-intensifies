@@ -1,5 +1,8 @@
 import { GIFEncoder, quantize, applyPalette } from "https://unpkg.com/gifenc";
 
+const EMOJI_FONT_STACK =
+  '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Noto Emoji", sans-serif';
+
 function makeTextAnImage(value) {
 
   // Canvas dimensions
@@ -8,7 +11,7 @@ function makeTextAnImage(value) {
   canvas.height = 64;
 
   let context = canvas.getContext("2d");
-  context.font = "24px monospace";
+  context.font = `24px ${EMOJI_FONT_STACK}`;
 
   let tryUntil = 60;
   let startSize = 24;
@@ -16,7 +19,7 @@ function makeTextAnImage(value) {
   // // Size up until it fits nicely
   let measurements = context.measureText(value);
   for (let i = startSize; i < tryUntil; i++) {
-    context.font = `${i}px monospace`;
+    context.font = `${i}px ${EMOJI_FONT_STACK}`;
 
     let measurementTest = context.measureText(value);
     if (measurementTest.width > canvas.width) {
@@ -73,13 +76,21 @@ function makeShakyBoi(char, intensity) {
     const data = fgContext.getImageData(0, 0, fgCanvas.width, fgCanvas.height)
       .data;
 
-    const palette = quantize(data, 256, { format: "rgba4444"});
+    const palette = quantize(data, 256, {
+      format: "rgba4444",
+      oneBitAlpha: true,
+      clearAlpha: true,
+      clearAlphaColor: 0x00,
+    });
     const index = applyPalette(data, palette, "rgba4444");
+    const transparentIndex = palette.findIndex((color) => color[3] === 0);
 
     gif.writeFrame(index, fgCanvas.width, fgCanvas.height, {
       palette,
       delay: 20,
-      transparent: true
+      transparent: transparentIndex !== -1,
+      transparentIndex: transparentIndex !== -1 ? transparentIndex : undefined,
+      dispose: 2,
     });
   }
 
